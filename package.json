@@ -1,8 +1,9 @@
 {
-  "name": "aksy-official-clone",
+  "name": "sujal-portfolio",
   "private": true,
   "version": "1.0.0",
-  "description": "High-fidelity, responsive clone of aksyofficial.com with 3D characters, Catmull-Rom spline yellow ribbon, WebGL swaying puppets, 3D card deck, cursor repulsion physics, and offline assets.",
+  "homepage": "https://buildwithsujal.me",
+  "description": "Portfolio of Sujal — motion designer, 3D artist, animator & creative generalist.",
   "type": "module",
   "scripts": {
     "dev": "vite",

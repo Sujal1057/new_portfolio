@@ -1,6 +1,6 @@
-# AKSY (aksyofficial.com) — Website Clone (Vite + CSS + WebGL + SVG Splines)
+# Sujal Portfolio (buildwithsujal.me)
 
-A pixel-perfect, high-fidelity responsive clone of [aksyofficial.com](https://aksyofficial.com/) created in `temp3` with **100% offline assets**, **WebGL puppet physics**, **Catmull-Rom spline SVG ribbons**, and **interactive 3D cards**.
+Official portfolio of **Sujal** — Motion Designer & Creative Generalist, deployed live at [buildwithsujal.me](https://buildwithsujal.me). Built with **Vite**, **Vanilla CSS**, **WebGL puppet physics**, **Catmull-Rom spline ribbons**, and **interactive 3D cards**.
 
 ---
 
