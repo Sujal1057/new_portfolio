@@ -1,0 +1,359 @@
+
+/* AKSY v2: logo intro → hero (pinned) → white sheet slides over → a yellow ribbon winds down past three
+   moments of 3D me → photo of me with the ribbon looping round → brands → services → yellow footer (scrolls normally) */
+:root{
+  --paper:#F4F4F2; --sheet:#FFFFFF; --ink:#462615; --ink-soft:#7A6457;
+  --sun:#2563EB; --sun-deep:#1D4ED8; --sun-light:#93C5FD;
+  --hand:'Gaegu','Comic Neue','Marker Felt',cursive;
+  --s1:8px; --s2:16px; --s3:24px; --s4:40px; --s5:64px; --s6:104px;
+  --max:1280px; --r:44px;
+  --gutter-l:max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r:max(16px, env(safe-area-inset-right, 0px));
+  color-scheme:light;
+}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font-family:var(--hand);overflow-x:hidden}
+a{color:var(--ink)}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:999px}
+img{display:block}
+
+.frame{max-width:var(--max);margin-inline:auto;padding-left:var(--gutter-l);padding-right:var(--gutter-r)}
+/* everything off the phone layout keeps its proportions in a short window: the script sets --fw (the width the page
+   would have at the boards' aspect for this height), --u (1% of it, used in place of vw) and --fk (how much smaller
+   than the window that is). On every board size these come out as the window itself, so nothing changes there. */
+@media (min-width:761px), (min-aspect-ratio:1101/1000){
+  :root{--s1:calc(8px * var(--fk,1));--s2:calc(16px * var(--fk,1));--s3:calc(24px * var(--fk,1));--s4:calc(40px * var(--fk,1));--s5:calc(64px * var(--fk,1));--s6:calc(104px * var(--fk,1))}
+  .frame{padding-left:max(var(--s5),var(--gutter-l));padding-right:max(var(--s5),var(--gutter-r))}
+  .short .frame{max-width:min(var(--max), calc(var(--fw) - 2 * var(--s5)))}
+}
+
+/* buttons */
+.pill{font:700 22px/1 var(--hand);text-decoration:none;background:var(--sun);color:#FFFFFF;
+  border-radius:999px;padding:12px 24px;min-height:48px;display:inline-flex;align-items:center;gap:var(--s1);transition:transform .2s ease,background-color .2s ease}
+.pill:hover{background:var(--sun-deep);transform:translateY(-2px) rotate(-1.5deg)}
+.pill .arr{transition:transform .2s ease}.pill:hover .arr{transform:translateX(4px)}
+.pill.ink{background:var(--ink);color:var(--sun-light)}
+.ghost{font:700 22px/1 var(--hand);text-decoration:none;color:var(--ink);border:2.5px solid var(--ink);
+  border-radius:999px;padding:11px 24px;min-height:48px;display:inline-flex;align-items:center;transition:background-color .2s ease,color .2s ease}
+.ghost:hover{background:var(--sun);color:#FFFFFF;border-color:var(--sun)}
+
+/* 0 · intro: the logo pops in, then the curtain lifts */
+.intro{position:fixed;inset:0;z-index:50;background:var(--paper);display:grid;place-items:center;
+  transition:transform .9s cubic-bezier(.7,0,.2,1)}
+.intro img{width:120px;height:120px;transform:scale(0);animation:pop .9s cubic-bezier(.3,1.6,.5,1) .15s forwards}
+.intro.done{transform:translateY(-100%)}
+@keyframes pop{to{transform:scale(1)}}
+
+/* header */
+/* --ui (set by the script) shrinks the bar with the window, by width and by height, the same way as the yellow line */
+.top{position:fixed;inset:0 0 auto;z-index:20;padding-top:calc(var(--s3) * var(--ui,1) + env(safe-area-inset-top,0px));pointer-events:none}
+.top a{pointer-events:auto}
+/* the bar sits on a white rounded base, like the reference site's nav card */
+.bar{--bh:calc(50px * var(--ui,1));--lg:calc(38px * var(--ui,1));pointer-events:auto;display:flex;align-items:center;gap:calc(var(--s3) * var(--ui,1));background:var(--sheet);border-radius:999px;
+  height:var(--bh);box-sizing:border-box;padding:0 calc(5px * var(--ui,1)) 0 calc((var(--bh) - var(--lg))/2);box-shadow:0 1px 0 rgba(70,38,21,.06),0 14px 34px -14px rgba(70,38,21,.28)}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;font-size:24px;line-height:1;margin-right:auto}
+.logo{width:var(--lg);height:var(--lg);border-radius:50%}
+.brand{border-radius:50%}
+.nav{display:flex;gap:calc(clamp(16px,calc(2.4 * var(--u, 1vw)),36px) * var(--ui,1))}
+.nav a{text-decoration:none;font-size:calc(20px * var(--ui,1));font-weight:700;padding:4px 2px;
+  background:linear-gradient(var(--sun),var(--sun)) 0 88%/0 6px no-repeat;transition:background-size .3s ease}
+.nav a:hover,.nav a:focus-visible{background-size:100% 6px}
+.bar .pill{border-radius:999px;font-size:calc(19px * var(--ui,1));padding:0 calc(18px * var(--ui,1));height:calc(40px * var(--ui,1));min-height:0;box-sizing:border-box}
+.bar .pill .arr{width:calc(24px * var(--ui,1));height:calc(14px * var(--ui,1))}
+
+/* phone menu: a round button at the end of the bar that drops a small card */
+.bar{position:relative}
+.menu-btn{display:none;flex:none;width:var(--lg);height:var(--lg);margin-left:calc(6px * var(--ui,1));border:0;border-radius:50%;background:var(--paper);color:var(--ink);
+  cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:calc(4px * var(--ui,1));padding:0}
+.menu-btn span{display:block;width:44%;height:2.5px;border-radius:2px;background:currentColor;transition:transform .25s ease,opacity .2s ease}
+.menu-btn[aria-expanded="true"] span:nth-child(1){transform:translateY(calc(6.5px * var(--ui,1))) rotate(45deg)}
+.menu-btn[aria-expanded="true"] span:nth-child(2){opacity:0}
+.menu-btn[aria-expanded="true"] span:nth-child(3){transform:translateY(calc(-6.5px * var(--ui,1))) rotate(-45deg)}
+.menu-btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.menu-panel{position:absolute;right:0;top:calc(100% + 10px);min-width:200px;background:var(--sheet);border-radius:24px;padding:10px;
+  display:flex;flex-direction:column;box-shadow:0 1px 0 rgba(70,38,21,.06),0 18px 40px -12px rgba(70,38,21,.32);pointer-events:auto}
+.menu-panel[hidden]{display:none}
+.menu-panel .menu-work{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px;background:var(--sun);color:#FFFFFF}
+.menu-panel .menu-work:hover,.menu-panel .menu-work:focus-visible{background:var(--sun-deep);color:#FFFFFF}
+.menu-panel a{font-size:24px;font-weight:700;text-decoration:none;padding:12px 16px;border-radius:16px}
+.menu-panel a:hover,.menu-panel a:focus-visible{background:var(--paper)}
+
+.page{position:relative;z-index:3;overflow-x:clip;background:var(--sheet)}
+/* story = hero + path, sharing ONE ribbon that starts behind me and winds down with the scroll */
+.story{position:relative}
+.sheet-bg{position:absolute;left:0;right:0;bottom:0;top:var(--sheet-top,100vh);z-index:0;background:var(--sheet);
+  border-radius:var(--r) var(--r) 0 0;box-shadow:0 -18px 50px rgba(70,38,21,.06);clip-path:inset(-90px 0 0 0)}  /* shadow only above, no faint band where it ends */
+.story-ribbon{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;overflow:visible;pointer-events:none}
+
+/* 1 · hero */
+.hero{position:relative;z-index:2;min-height:100vh;min-height:100svh;display:flex;align-items:center}
+.hero .frame{position:relative;width:100%;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:var(--s5)}
+.hero-pic{position:relative;justify-self:center}
+.hero-pic img{position:relative;z-index:1;width:auto;max-width:100%;max-height:calc(100svh - 170px);height:auto}
+.words{position:relative;z-index:2;display:flex;flex-direction:column;gap:var(--s2);min-width:0}
+.hero h1{margin:0;font-size:clamp(56px,calc(7.2 * var(--u, 1vw)),112px);line-height:.9;font-weight:700;text-wrap:balance}
+.hero .say{margin:0;font-size:clamp(22px,calc(2 * var(--u, 1vw)),28px);color:var(--ink-soft)}
+.cue{display:flex;align-items:center;gap:var(--s1);margin-top:var(--s4);font-size:22px;font-weight:700}
+.cue svg{animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(6px)}}
+
+/* ribbon: drawn as stacked strokes; one flat, thick blue line */
+.rb path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+/* wind: thin swooshes along the blue line, half ending in a little curl. Each blows on its own loop */
+.rb .wind{stroke:var(--ink);stroke-width:2.8px;opacity:.75}
+.rb .wind.on-line{stroke:var(--ink);stroke-width:3px;opacity:.85}
+.rb .wind.blow{animation:gust var(--gd,.7s) linear 1}
+/* a quick whoosh: draws on from its start and, with no pause, trims away from the start until the curl goes last */
+@keyframes gust{0%{stroke-dashoffset:var(--gl);animation-timing-function:cubic-bezier(.3,.5,.6,1)}50%{stroke-dashoffset:0;animation-timing-function:cubic-bezier(.4,0,.7,.5)}100%{stroke-dashoffset:calc(var(--gl) * -1)}}
+@media (prefers-reduced-motion:reduce){.rb .wind{animation:none!important;stroke-dashoffset:0!important}}
+/* one flat, thick blue line: no shading, no highlight, no shadow */
+.rb .base{stroke:var(--sun)}
+.rb .sh,.rb .body,.rb .hi{display:none}
+
+.after{position:relative;z-index:2}  /* transparent, so only the photo itself sits over the ribbon's tail */
+.hero-bg{position:absolute;left:0;right:0;top:0;height:calc(var(--sheet-top,100vh) + 80px);z-index:0;background:var(--paper)}
+
+/* the winding path */
+.path{position:relative;z-index:2;padding-block:var(--s6)}
+.beat{position:relative;z-index:1;min-height:92vh;display:flex;align-items:center}
+.beat .frame{width:100%;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--s3);align-items:center}
+.pose{grid-row:1;position:relative;z-index:2;display:flex;justify-content:center}
+.pose img{width:auto;max-width:100%;height:auto;max-height:min(74vh,680px);filter:drop-shadow(0 26px 22px rgba(70,38,21,.16))}
+.card{grid-row:1;position:relative;z-index:3;background:var(--paper);border-radius:36px;padding:var(--s4) var(--s4) calc(var(--s4) + 4px)}
+.card p{margin:0}
+.card .line{font-weight:700;font-size:clamp(40px,calc(4.6 * var(--u, 1vw)),70px);line-height:.98;text-wrap:balance}
+.card .note{margin-top:var(--s2);font-size:clamp(20px,calc(1.7 * var(--u, 1vw)),25px);color:var(--ink-soft);max-width:28ch}
+.beat.l .pose{grid-column:1 / span 5}
+.beat.l .card{grid-column:7 / span 5}
+.beat.r .pose{grid-column:8 / span 5}
+.beat.r .card{grid-column:2 / span 5}
+.fig{position:relative;display:inline-block;max-width:100%}
+.fig canvas{position:absolute;z-index:1;pointer-events:none;filter:drop-shadow(0 26px 22px rgba(70,38,21,.16))}
+.fig.puppet > img:first-child{visibility:hidden}
+/* each moment's prop sits on the card's outer top corner (away from the yellow line), like a sticker */
+.card .prop{width:clamp(64px,calc(6.4 * var(--u, 1vw)),96px);top:-34px;right:-30px}
+@media (min-width:761px), (min-aspect-ratio:1101/1000){.beat.r .card .prop{right:auto;left:-30px}}
+.prop{position:absolute;z-index:2;width:clamp(56px,calc(7 * var(--u, 1vw)),104px);height:auto;pointer-events:none;
+  filter:drop-shadow(0 14px 12px rgba(70,38,21,.14));animation:float 4.5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px) rotate(-4deg)}}
+/* entrances — nothing fades, and each beat plays as one sequence: the card pops open first,
+   then the character springs up out of the path (squash & stretch from its feet), then the prop sticker spins on */
+.pose.reveal{scale:1 0;transform-origin:50% 92%}
+.measuring .reveal{scale:1!important}
+.pose.reveal.in{animation:sprout .9s .45s cubic-bezier(.3,.7,.3,1) both}
+@keyframes sprout{0%{scale:.3 0}42%{scale:.9 1.12}62%{scale:1.07 .93}80%{scale:.98 1.03}100%{scale:1 1}}
+.card.reveal{scale:0;transform-origin:0% 50%}
+.beat.r .card.reveal{transform-origin:100% 50%}
+.card.reveal.in{animation:cardPop .75s cubic-bezier(.3,.7,.3,1) both}
+@keyframes cardPop{0%{scale:0;rotate:-7deg}55%{scale:1.06;rotate:1.5deg}78%{scale:.98;rotate:-.5deg}100%{scale:1;rotate:0deg}}
+.card.reveal .prop{scale:0}
+.card.reveal.in .prop{animation:propPop .6s 1s cubic-bezier(.3,1.6,.5,1) both,float 4.5s 1.6s ease-in-out infinite}
+@keyframes propPop{0%{scale:0;rotate:-120deg}100%{scale:1;rotate:0deg}}
+
+/* the bulb on "curious about everything." is a switch: click (or tap, or Enter) to turn it off and on */
+.prop.bulb{border:0;padding:0;background:none;font:inherit;color:inherit;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;aspect-ratio:2/3}
+.bulb::before{content:"";position:absolute;left:50%;top:38%;width:170%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;z-index:-1;
+  background:radial-gradient(circle,rgba(147,197,253,.95) 0%,rgba(37,99,235,.45) 38%,rgba(37,99,235,0) 70%);transition:opacity .35s ease,scale .45s cubic-bezier(.3,1.6,.5,1)}
+.bulb.off::before{opacity:0;scale:.6}
+.bulb-in{position:relative;display:block;width:100%;height:100%}
+.bulb-in img{position:absolute;inset:0;width:100%;height:100%;transition:opacity .18s ease}
+.bulb .b-off{opacity:0}
+.bulb.off .b-on{opacity:0}.bulb.off .b-off{opacity:1}
+.bulb.click .bulb-in{animation:bulbClick .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes bulbClick{0%{scale:1}30%{scale:.86 .92}100%{scale:1}}
+.bulb:focus-visible{outline:3px solid var(--ink);outline-offset:6px;border-radius:999px}
+@media (max-width:760px) and (max-aspect-ratio:11/10){.card.reveal,.beat.r .card.reveal{transform-origin:50% 0%}}
+
+/* 3 · photo with the ribbon looping round */
+.photo-wrap{position:relative;padding-block:var(--s3) var(--s5)}
+.lead-in{padding-block:var(--s6) var(--s2)}
+.lead-in p{margin:0;text-align:center;font-weight:700;font-size:clamp(40px,calc(4.6 * var(--u, 1vw)),70px);line-height:1}
+.lead-in .w,.lead-in .dots i{display:inline-block;opacity:0;transform:translateY(.55em) rotate(-8deg);
+  transition:opacity .4s ease,transform .6s cubic-bezier(.3,1.7,.5,1)}
+.lead-in .dots i{font-style:normal;transform:translateY(.4em) scale(.4)}
+.lead-in.in .w,.lead-in.in .dots i{opacity:1;transform:none}
+.lead-in.in .w:nth-child(2){transition-delay:.09s}.lead-in.in .w:nth-child(3){transition-delay:.18s}.lead-in.in .w:nth-child(4){transition-delay:.27s}
+.lead-in.in .dots i:nth-child(1){transition-delay:.45s}.lead-in.in .dots i:nth-child(2){transition-delay:.55s}.lead-in.in .dots i:nth-child(3){transition-delay:.65s}
+/* once they've landed, the dots keep a soft "thinking" wave */
+.lead-in.wave .dots i{animation:think 1.4s ease-in-out infinite}
+.lead-in.wave .dots i:nth-child(2){animation-delay:.15s}.lead-in.wave .dots i:nth-child(3){animation-delay:.3s}
+@keyframes think{0%,60%,100%{transform:none}30%{transform:translateY(-.18em)}}
+.photo{position:relative}  /* scrolls with the page, so the ribbon stays tucked behind its top edge */
+.photo .frame{width:100%}
+.photo-box{position:relative;width:100%;aspect-ratio:16/9;max-height:84svh;margin-inline:auto;border-radius:var(--r);overflow:hidden;
+  background:#cfd3c4;transform-origin:50% 60%;will-change:transform}
+.photo-box > *{position:absolute;inset:0;width:100%;height:100%}
+.photo-box img{object-fit:cover;object-position:50% 50%}
+.loop text{font:700 34px var(--hand);fill:var(--ink);letter-spacing:.02em}
+
+/* 4 · brands */
+.brands{padding-block:var(--s6) var(--s5);overflow:hidden}
+.brands h2{margin:0 0 var(--s5);text-align:center;font-size:clamp(40px,calc(4.6 * var(--u, 1vw)),70px);line-height:.98;font-weight:700}
+.rows{display:flex;flex-direction:column;gap:var(--s2)}
+.row{display:flex;align-items:center;min-height:76px;gap:var(--s2);width:max-content;animation:slide 38s linear infinite}   /* 76 = a pill plus the dashed pill's border, so both rows keep one height */
+.row.rev{animation-direction:reverse;animation-duration:44s}
+.chip{flex:none;display:flex;align-items:center;justify-content:center;min-width:180px;height:72px;padding:0 var(--s4);
+  border-radius:999px;background:var(--paper);font-size:26px;font-weight:700;color:var(--ink)}
+.chip.logo img{height:calc(var(--h) * var(--fk,1));width:auto;max-width:none}
+.chip.blank{color:var(--ink-soft);font-weight:400;font-size:20px;border:2px dashed rgba(70,38,21,.22);background:transparent}
+@keyframes slide{to{transform:translateX(-50%)}}
+
+/* 5 · services: a hand of playing cards, face down; hover (or tap) flips one to show the service */
+.services{padding-block:var(--s5) calc(var(--s6) + var(--s4))}
+.services h2{margin:0;text-align:center;font-size:clamp(40px,calc(4.6 * var(--u, 1vw)),70px);line-height:.98;font-weight:700;text-wrap:balance}
+.services .hint{margin:var(--s1) 0 0;text-align:center;font-size:22px;color:var(--ink-soft)}
+.services .hint .tap{display:none}
+@media (hover:none){.services .hint .hov{display:none}.services .hint .tap{display:inline}}
+.hand{--cw:clamp(150px,calc(15 * var(--u, 1vw)),212px);display:flex;justify-content:center;padding-top:var(--s6);padding-bottom:var(--s4)}
+.svc{--o:0;position:relative;flex:none;width:var(--cw);aspect-ratio:5/7;margin:0;padding:0;border:0;background:none;
+  font:inherit;color:inherit;cursor:pointer;perspective:1100px;-webkit-tap-highlight-color:transparent;
+  transform-origin:50% 130%;transform:translateY(calc(var(--o)*var(--o)*8px)) rotate(calc(var(--o)*5.5deg));
+  transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.svc + .svc{margin-left:calc(var(--cw)*-.24)}
+.svc::after{content:"";position:absolute;inset:0 0 -48px}            /* keeps the hover alive while the card lifts away from the pointer */
+.can-hover .svc:hover,.svc:focus-visible,.svc.flip{z-index:5;transform:translateY(-34px) rotate(0deg) scale(1.07)}
+.svc:focus-visible{outline:none}
+.svc:focus-visible .side{box-shadow:0 0 0 4px var(--sheet),0 0 0 7px var(--ink)}
+.svc-in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.3,1.25,.45,1)}
+.can-hover .svc:hover .svc-in,.svc:focus-visible .svc-in,.svc.flip .svc-in{transform:rotateY(180deg)}
+.side{position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;
+  box-shadow:0 1px 0 rgba(70,38,21,.08),0 18px 30px -10px rgba(70,38,21,.28)}
+/* the back: logo royal blue, a fine dot weave inside a frame line, my mark in the middle */
+.side.back{background:var(--sun)}
+.side.back::before{content:"";position:absolute;inset:10px;border:2.5px solid rgba(255,255,255,.35);border-radius:13px;
+  background:radial-gradient(circle,rgba(255,255,255,.25) 1.6px,transparent 2px) 0 0/14px 14px}
+.side.back img{position:absolute;left:50%;top:50%;width:44%;height:auto;translate:-50% -50%;border-radius:50%;
+  box-shadow:0 0 0 6px var(--sun),0 0 0 8.5px rgba(255,255,255,.85)}
+/* the face: white card, corner index top-left and (upside down) bottom-right, the service in the middle */
+.side.face{background:var(--sheet);transform:rotateY(180deg);display:grid;place-items:center;padding:28px 18px}
+.side.face::before{content:"";position:absolute;inset:10px;border:2px solid rgba(70,38,21,.16);border-radius:13px}
+.side.face .name{position:relative;font-size:calc(var(--cw)*.17);line-height:.95;font-weight:700;text-align:center;text-wrap:balance}
+.idx{position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:calc(var(--cw)*.15);line-height:.8;font-weight:700}
+.idx i{display:block;width:calc(var(--cw)*.075);aspect-ratio:1;border-radius:50%;background:var(--sun);box-shadow:inset 0 0 0 2px var(--ink)}
+.idx.tl{top:20px;left:20px}.idx.br{bottom:20px;right:20px;rotate:180deg}
+/* dealt in when the section arrives: each card springs up in turn, left to right */
+.hand .svc{scale:0}
+.hand.dealt .svc{animation:deal .7s calc(var(--n)*.08s) cubic-bezier(.3,1.5,.5,1) both}
+@keyframes deal{0%{scale:0;translate:0 60px}100%{scale:1;translate:0 0}}
+
+/* floating 3D bits: always there, hovering with a slow bob; most of them ride alongside the yellow line, pointing the way it flows */
+/* two layers over the whole page: "back" sits behind the characters and cards, "front" over the photo and sections */
+.fl-layer{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.fl-layer.back{z-index:1}.fl-layer.front{z-index:4}
+.fl{position:absolute;pointer-events:none;scale:0}
+/* each floating bit pops in once you reach it — always a beat ahead of the card and character it sits by */
+.fl.in{animation:flPop .65s var(--pd,0s) cubic-bezier(.3,1.7,.5,1) both}
+@keyframes flPop{0%{scale:0}100%{scale:1}}
+.fl img{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 16px rgba(70,38,21,.14));
+  transform:rotate(var(--r)) scaleY(var(--fy,1));animation:flbob var(--d) ease-in-out infinite}
+@keyframes flbob{0%,100%{transform:translateY(0) rotate(var(--r)) scaleY(var(--fy,1))}50%{transform:translateY(-16px) rotate(calc(var(--r) + 6deg)) scaleY(var(--fy,1))}}
+.services,.foot,.brands{position:relative}
+.page{position:relative}
+
+/* 6 · footer: a big rounded blue block in the normal flow, laid out like the reference site —
+   pitch + links up top, a huge sign-off with a squiggle underline below, a quiet legal row at the bottom */
+.foot-wrap{background:var(--sheet)}
+.foot{background:var(--sun);color:#FFFFFF;border-radius:var(--r);padding-block:var(--s6) calc(var(--s4) + env(safe-area-inset-bottom,0px))}
+.foot a{text-decoration:none;color:#FFFFFF}
+.foot-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--s5);align-items:start}
+.foot-top .pitch{margin:0 0 var(--s4);font-size:clamp(24px,calc(2 * var(--u, 1vw)),30px);line-height:1.15;max-width:26ch;color:#FFFFFF}
+.go{display:inline-flex;align-items:center;gap:var(--s2);background:var(--sheet);color:var(--ink);border-radius:999px;
+  padding:8px 8px 8px 26px;font:700 24px/1 var(--hand);min-height:60px;transition:transform .2s ease,box-shadow .2s ease;box-shadow:0 10px 24px -8px rgba(0,0,0,.2)}
+.go .dot{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--sun);color:#FFFFFF;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.go:hover{transform:translateY(-2px) rotate(-1.5deg)}
+.go:hover .dot{transform:translateX(4px) rotate(-8deg);background:var(--sun-deep)}
+.go:focus-visible{outline:3px solid #FFFFFF;outline-offset:4px}
+.cols{display:flex;gap:clamp(40px,calc(6 * var(--u, 1vw)),96px);justify-self:end}
+.cols ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.cols a{font-size:26px;line-height:1.1;color:#FFFFFF;background:linear-gradient(currentColor,currentColor) 0 100%/0 2.5px no-repeat;transition:background-size .3s ease}
+.cols a:hover,.cols a:focus-visible{background-size:100% 2.5px}
+.foot-mid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--s5);align-items:end;margin-top:clamp(96px,calc(11 * var(--u, 1vw)),170px)}
+.foot h2{margin:0;font-size:clamp(72px,calc(10.5 * var(--u, 1vw)),168px);line-height:.84;font-weight:700;letter-spacing:-.01em;color:#FFFFFF}
+.foot .squig{display:block;width:min(560px,92%);height:auto;margin-top:var(--s2)}
+.foot .squig path{stroke:#FFFFFF}
+.where{justify-self:end;display:flex;flex-direction:column;gap:var(--s3);min-width:0;color:#FFFFFF}
+.where h3{margin:0 0 4px;font-size:24px;font-weight:700;color:var(--sun-light)}
+.where p{margin:0;font-size:22px;line-height:1.25;color:rgba(255,255,255,.84)}
+.where a{color:#FFFFFF;font-weight:700;text-decoration:underline}
+.foot-bot{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);flex-wrap:wrap;margin-top:var(--s5);font-size:21px;color:rgba(255,255,255,.8)}
+.foot-bot .made{color:rgba(255,255,255,.75)}
+
+
+@media (min-width:1100px){
+  .hero-pic img{max-height:calc(100svh - 83px)}
+  .hero-pic{translate:calc(-24px * var(--fk,1)) calc(32px * var(--fk,1))}
+  .path > .beat:first-of-type .pose{translate:calc(-10px * var(--fk,1)) calc(111px * var(--fk,1))}
+  .path > .beat:first-of-type .card{margin-left:calc(-55px * var(--fk,1));min-height:calc(164px * var(--fk,1));translate:0 calc(13.5px * var(--fk,1))}
+}
+/* tablet + phone follow the canvas boards: sizes come from the screen width, and a short window (a small desktop
+   window, a phone on its side) also caps them by height, so a character and the photo always fit on screen */
+@media (min-width:761px) and (max-width:1099px), (max-width:760px) and (min-aspect-ratio:1101/1000){
+  .hero{min-height:min(calc(108 * var(--u, 1vw)),900px,100svh)}
+  .hero-pic img{max-height:min(calc(88 * var(--u, 1vw)),730px,76svh)}
+  .beat{min-height:min(calc(99 * var(--u, 1vw)),828px,108svh)}
+  .pose img{max-height:min(calc(80 * var(--u, 1vw)),666px,87svh)}
+  .card .line{font-size:clamp(28px,min(max(calc(4.6 * var(--u, 1vw)),40px),7svh),70px)}
+}
+/* tablet (761–919): the photo as placed on the Tablet board */
+@media (min-width:761px) and (max-width:919px), (max-width:760px) and (min-aspect-ratio:1101/1000){
+  .hero-pic img{width:min(calc(46.4 * var(--u, 1vw)),56svh);max-width:none;max-height:none}
+  .hero-pic{translate:calc(.61 * var(--u, 1vw)) -5.86vw}
+  .pose img{max-height:min(calc(80 * var(--u, 1vw)),666px,74svh)}
+}
+/* a small, wide window: keep the photo clear of the top bar */
+@media (max-width:760px) and (min-aspect-ratio:1101/1000){.hero .frame{padding-top:64px}}
+/* the phone layout is for portrait-shaped screens; a small but wide window gets the tablet layout instead */
+@media (max-width:760px) and (max-aspect-ratio:11/10){
+  :root{--r:28px}
+  .nav{display:none}
+  .menu-btn{display:inline-flex;margin-left:auto}
+  .bar > .pill{display:none}   /* on the phone "work with me" lives in the menu */
+  .bar{--bh:calc(48px * var(--ui,1));--lg:calc(36px * var(--ui,1));padding-right:calc(4px * var(--ui,1))}
+  .bar .pill{font-size:calc(18px * var(--ui,1));padding:0 calc(14px * var(--ui,1))}
+  .hero .frame{grid-template-columns:1fr;gap:var(--s3);padding-top:72px}
+  .hero .words{order:-1;align-items:center;text-align:center}
+  .hero{min-height:min(calc(230 * var(--u, 1vw)),135svh)}
+  .hero-pic img{width:min(calc(95.13 * var(--u, 1vw)),56svh);max-width:none;max-height:none}
+  .hero-pic{translate:-3.33vw -1.85vw}
+  .cue{margin-top:var(--s1)}
+  .beat{min-height:auto;padding-block:var(--s5)}
+  .beat .frame{grid-template-columns:1fr;row-gap:var(--s3)}
+  .beat.l .pose,.beat.r .pose{grid-column:1;grid-row:1}
+  .pose img{max-height:min(calc(120 * var(--u, 1vw)),80svh)}
+  .beat.l .card,.beat.r .card{grid-column:1;grid-row:2}
+  .card{padding:var(--s3)}
+  .card .prop{right:-6px;top:-30px}
+  .lead-in .frame{text-align:center}
+  .lead-in p{display:inline-block;position:relative;background:var(--sheet);padding:6px 14px;border-radius:999px;font-size:36px}  /* sits on the ribbon like a label */
+  .photo-box{aspect-ratio:4/5}
+  .loop text{font-size:40px}
+  .chip{min-width:140px;height:60px;font-size:22px}
+  .row{min-height:64px}
+  .chip.logo{min-width:0;padding:0 var(--s3)}
+  .chip.logo img{height:calc(var(--h) * .78)}
+  /* phone: the same fanned hand, just tighter — cards overlap more and tip a little further */
+  .hand{--cw:min(calc(23 * var(--u, 1vw)),96px);padding-top:var(--s5);padding-bottom:var(--s3)}
+  .svc + .svc{margin-left:calc(var(--cw)*-.44)}
+  .svc{transform:translateY(calc(var(--o)*var(--o)*5px)) rotate(calc(var(--o)*6deg))}
+  .can-hover .svc:hover,.svc:focus-visible,.svc.flip{transform:translateY(-28px) rotate(0deg) scale(1.12)}
+  .svc::after{display:none}
+  .side{border-radius:14px}.side.back::before,.side.face::before{inset:6px;border-radius:10px}
+  .idx.tl{top:11px;left:11px}.idx.br{bottom:11px;right:11px}
+  .side.face{padding:20px 10px}
+  .foot{border-radius:var(--r) var(--r) 0 0;padding-block:var(--s5) calc(var(--s4) + env(safe-area-inset-bottom,0px))}
+  .foot-top,.foot-mid{grid-template-columns:1fr;gap:var(--s4)}
+  .cols,.where{justify-self:start}
+  .cols a{font-size:24px}
+  .foot-mid{margin-top:var(--s5)}
+  .foot-bot{flex-direction:column;align-items:flex-start;gap:4px}
+}
+@media (prefers-reduced-motion:reduce){
+  .cue svg,.row,.prop,.lead-in .dots i{animation:none}
+  .lead-in .w,.lead-in .dots i{opacity:1;transform:none;transition:none}.pill{transition:none}
+  .fl img{animation:none}
+  .fl{scale:1}.fl.in{animation:none}
+  .reveal,.card.reveal .prop,.hand .svc{scale:1!important;rotate:0deg!important;animation:none!important}
+  .svc,.svc-in{transition:none}
+  .bulb::before,.bulb-in img{transition:none}.bulb.click .bulb-in{animation:none}
+  .intro{display:none}
+}
