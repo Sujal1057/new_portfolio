@@ -25,15 +25,14 @@ Official portfolio of **Sujal** — Motion Designer & Creative Generalist, deplo
    - Gentle organic breathing, hip-pinning, and swaying physics on 3D character poses.
 
 5. **Cursor Repulsion Floating Props**:
-   - Floating 3D stickers (star, plane, pen, goldfish, monstera leaf, bubbles, etc.).
+   - Floating 3D clay stickers (`fl-code`, `fl-cube`, `fl-coil`, `fl-terminal`, `ic-layers`, `ic-wheel`, `ic-pen`, `ic-crop`, `fl-monstera`, etc.).
    - Cursor proximity deflection and spring tilt physics on mouse move.
 
-6. **Interactive Brand Logo Marquee Slider**:
-   - Seamless infinite sliding marquee featuring brands (Google, Razorpay, Flipkart, Fastrack, Zerodha, Def Jam Recordings, Masters' Union, HackerRank, Puravankara, Aptos, Bhindi, Anandi School).
-   - Eases down to quarter-speed on hover and resumes on pointer leave.
+6. **Selected Works Grid ("things i've made")**:
+   - 2×2 project cards showcasing `dev portfolio`, `kanverse`, `class management`, and `epj java login` with interactive modal previews.
 
 7. **3D Playing Cards Services Deck ("what i can make for you")**:
-   - 3D flip card animations showing services (`ai ad films`, `brand films`, `motion graphics`, `animation`, `video editing`).
+   - 3D flip card animations showing services (`websites & apps`, `ui / ux design`, `3d & motion`, `creative coding`, `video editing`).
    - Hover flip on desktop, tap flip on mobile touch screens with click-outside auto-close.
 
 8. **Interactive Light Switch**:
@@ -52,10 +51,8 @@ Official portfolio of **Sujal** — Motion Designer & Creative Generalist, deplo
 
 ### Run Development Server
 ```bash
-cd temp3
 npm run dev
 ```
-Local preview available at: `http://localhost:5176/`
 
 ### Build for Production
 ```bash

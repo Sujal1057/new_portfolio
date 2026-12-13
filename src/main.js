@@ -28,20 +28,44 @@
     g.innerHTML = `<path class="base" d="${d}" style="fill:none;stroke:var(--sun);stroke-width:${w}px;stroke-linecap:round;stroke-linejoin:round"></path>`;
     svg.appendChild(g);
     const pth = g.querySelector('path'), len = pth.getTotalLength();
-    const draw = t => { pth.style.strokeDasharray = len + w; pth.style.strokeDashoffset = (len + w) * (1 - t); };
+    pth.style.strokeDasharray = len + w;
+    const draw = t => { pth.style.strokeDashoffset = ((len + w) * (1 - t)).toFixed(2); };
     return { g, paths: [null, pth], len, draw };
   }
 
   /* ---- 0 · intro ---- */
   const intro = document.getElementById('intro');
-  let introDone = reduce;
-  if (!reduce) setTimeout(() => { intro.classList.add('done'); setTimeout(() => { intro.remove(); introDone = true; }, 700); }, 1400);
-  else intro.remove();
+  let introDone = reduce, heroAnimDone = reduce, heroProgress = 0, lastSizeSig = '';
+  const startPuppets = () => { if (typeof window.__startPuppets === 'function') window.__startPuppets(); };
+  if (!reduce) {
+    const heroImg = document.querySelector('.hero-pic img');
+    const waitHero = heroImg
+      ? (heroImg.complete && heroImg.naturalWidth ? (heroImg.decode ? heroImg.decode().catch(() => {}) : Promise.resolve()) : new Promise(res => { heroImg.addEventListener('load', () => (heroImg.decode ? heroImg.decode().catch(() => {}).finally(res) : res()), { once: true }); heroImg.addEventListener('error', res, { once: true }); }))
+      : Promise.resolve();
+    const waitFonts = document.fonts?.ready || Promise.resolve();
+    const minHold = new Promise(res => setTimeout(res, 800));
+    const maxHold = new Promise(res => setTimeout(res, 1500));
+    Promise.race([Promise.all([minHold, waitHero, waitFonts]), maxHold]).then(() => {
+      sizeFoot();
+      const sig = `${innerWidth}x${innerHeight}|${hero.offsetHeight}|${story.offsetHeight}`;
+      if (sig !== lastSizeSig) buildRibbon();
+      requestAnimationFrame(() => {
+        intro.classList.add('done');
+        introDone = true;
+        heroProgress = 0;
+        floatsReady = true;
+        floatCheck();
+        setTimeout(() => intro.remove(), 550);
+      });
+    });
+  } else {
+    intro.remove();
+  }
 
   /* ---- 1+2 · one ribbon: starts behind me in the hero, then winds under each pose's feet ---- */
   const story = document.getElementById('story'), storySvg = document.getElementById('storyRibbon');
   const hero = document.getElementById('hero'), pathSec = document.getElementById('path');
-  let rib = null, samples = [], heroEnd = 0, cur = 0, winds = [], isSnapping = false;
+  let rib = null, samples = [], milestones = [[0, 0]], heroEnd = 0, cur = 0, winds = [], isSnapping = false;
   /* proportional smooth Bézier spline → round, organic loops without stiff flat spots */
   function catmullRom(pts, tension = 0.85) {
     if (!pts || pts.length < 2) return '';
@@ -68,7 +92,7 @@
   }
   /* one size factor for the chrome: 1 at every canvas board's size, smaller when the window is narrower or shorter than
      the boards were designed for (tablet/laptop/desktop: 834 wide, 768 tall; phone: 390 wide, 664 tall) */
-  const FLOK = { "dk": ["brandsH|half-circle", "brandsH|ring", "brown wave|pen nib", "bubbles|goldfish", "goldfish|words", "hint0|poker chip", "lead|storyboard pages"], "lap": ["brown wave|pen nib", "bubbles|goldfish", "goldfish|words"], "sl": ["brown wave|pen nib", "bubbles|goldfish", "goldfish|words", "hint0|poker chip", "monstera leaf|pose2"], "tab": ["brown wave|pen nib", "bubbles|goldfish", "monstera leaf|pose2"], "ph": ["brown wave|pen nib", "bubbles|goldfish", "clapperboard|pose1", "cursor|pose0", "film reel|pose0", "hint0|poker chip", "keyframe timeline|pose1", "pose1|yellow squiggle"] };   // overlaps on each canvas board that are there on purpose
+  const FLOK = { "dk": ["brown wave|pen nib"], "lap": ["brown wave|pen nib"], "sl": ["brown wave|pen nib", "monstera leaf|pose2"], "tab": ["brown wave|pen nib", "monstera leaf|pose2"], "ph": ["brown wave|pen nib", "film reel|pose0"] };   // overlaps on each canvas board that are there on purpose
   function uiScale() {
     const W = innerWidth, H = innerHeight, phone = W < 761 && W / H <= 1.1;
     return Math.max(.6, Math.min(1, phone ? Math.min(W / 390, H / 664) : Math.min(W / 834, H / 768)));
@@ -105,102 +129,34 @@
     // The line's route for each screen size, as drawn on the canvas: a chain of crests, each a fraction of the width
     // across and hung off something on the page (the hero photo, a character, a card) so it follows the layout down.
     const bp = W >= 1100 ? 'desktop' : narrow ? 'phone' : 'tablet';
+    const desktopRoute = [
+      /* # 1 */[.81, 'top'],
+      /* # 2 */[.86, 'words', .36],
+      /* # 3 */[.66, 'img', .60],
+      /* # 4 */[.32, 'img', .12],
+      /* # 5 */[.10, 'img', .46],
+      /* # 6 */[.35, 'img', .91],
+      /* # 7 */[.74, 'img', 1.16],
+      /* # 8 */[.84, 'pose0', .38],
+      /* # 9 */[.50, 'pose0', .88],
+      /* #10 */[.11, 'pose0', .54],
+      /* #11 */[.28, 'pose0', -.06],
+      /* #12 */[.47, 'pose0', .54],
+      /* #13 */[.58, 'pose1', .56],
+      /* #14 */[.76, 'pose1', .86],
+      /* #15 */[.92, 'pose1', .50],
+      /* #16 */[.74, 'pose1', .15],
+      /* #17 */[.52, 'pose1', .48],
+      /* #18 */[.20, 'pose1', .98],
+      /* #19 */[.11, 'pose2', .50],
+      /* #20 */[.38, 'pose2', .82],
+      /* #21 */[.70, 'pose2', .14],
+      /* #22 */[.89, 'pose2', .50],
+      /* #23 */[.74, 'pose2', .98],
+    ];
     const ROUTES = {
-          desktop: [
-      /* # 1 */[.78, 'top'],
-      /* # 2 */[.89, 'words', -0.23],
-      /* # 3 */[.83, 'words', 1.07],
-      /* # 4 */[.68, 'img', .59],
-      /* # 5 */[.52, 'img', .43],
-      /* # 6 */[.41, 'img', .24],
-      /* # 7 */[.27, 'img', .13],
-      /* # 8 */[.11, 'img', .28],
-      /* # 9 */[.08, 'img', .58],
-      /* #10 */[.19, 'img', .81],
-      /* #11 */[.40, 'img', .96],
-      /* #12 */[.65, 'img', 1.07],
-      /* #13 */[.82, 'img', 1.30],
-      /* #14 */[.88, 'img', 1.63],
-      /* #15 */[.73, 'img', 1.90],
-      /* #16 */[.23, 'img', 1.97],
-      /* #17 */[.05, 'pose0', .54],
-      /* #18 */[.06, 'pose0', .08],
-      /* #19 */[.25, 'pose0', -0.10],
-      /* #20 */[.44, 'pose0', .09],
-      /* #21 */[.48, 'pose0', .43],
-      /* #22 */[.46, 'pose0', .78],
-      /* #23 */[.50, 'pose0', 1.22],
-      /* #24 */[.63, 'pose1', .56],
-      /* #25 */[.85, 'pose1', .88],
-      /* #26 */[1.00, 'pose1', .85],
-      /* #27 */[1.08, 'pose1', .47],
-      /* #28 */[1.00, 'pose1', .28],
-      /* #29 */[.86, 'pose1', .21],
-      /* #30 */[.69, 'pose1', .37],
-      /* #31 */[.57, 'pose1', .74],
-      /* #32 */[.41, 'pose1', .93],
-      /* #33 */[.23, 'pose1', .99],
-      /* #34 */[.07, 'pose1', 1.14],
-      /* #35 */[.00, 'pose1', 1.49],
-      /* #36 */[.05, 'pose2', .62],
-      /* #37 */[.23, 'pose2', .78],
-      /* #38 */[.44, 'pose2', .72],
-      /* #39 */[.60, 'pose2', .35],
-      /* #40 */[.79, 'pose2', .11],
-      /* #41 */[.98, 'pose2', .18],
-      /* #42 */[1.00, 'pose2', .43],
-      /* #43 */[.99, 'pose2', .83],
-      /* #44 */[.85, 'pose2', 1.05],
-    ],
-      tablet: [
-      /* # 1 */[.78, 'top'],
-      /* # 2 */[.86, 'words', -0.30],
-      /* # 3 */[.80, 'words', .75],
-      /* # 4 */[.64, 'words', 1.25],
-      /* # 5 */[.48, 'img', .36],
-      /* # 6 */[.39, 'img', .16],
-      /* # 7 */[.24, 'img', -.03],
-      /* # 8 */[.10, 'img', .18],
-      /* # 9 */[.06, 'img', .50],
-      /* #10 */[.18, 'img', .78],
-      /* #11 */[.38, 'img', .95],
-
-      /* #12 */[.62, 'img', 1.08],
-      /* #13 */[.80, 'img', 1.28],
-      /* #14 */[.86, 'img', 1.55],
-      /* #15 */[.60, 'pose0', .55],
-      /* #16 */[.22, 'pose0', .52],
-      /* #17 */[.06, 'pose0', .38],
-      /* #18 */[.09, 'pose0', .06],
-      /* #19 */[.24, 'pose0', -.08],
-      /* #20 */[.39, 'pose0', .06],
-      /* #21 */[.44, 'pose0', .38],
-      /* #22 */[.48, 'pose0', .76],
-      /* #23 */[.54, 'pose0', 1.18],
-
-      /* #24 */[.63, 'pose1', .57],
-      /* #25 */[.88, 'pose1', .84],
-      /* #26 */[.99, 'pose1', .73],
-      /* #27 */[1.06, 'pose1', .48],
-      /* #28 */[1.00, 'pose1', .29],
-      /* #29 */[.88, 'pose1', .17],
-      /* #30 */[.70, 'pose1', .29],
-      /* #31 */[.63, 'pose1', .57],
-      /* #32 */[.52, 'pose1', .80],
-      /* #33 */[.36, 'pose1', .90],
-      /* #34 */[.20, 'pose1', .97],
-      /* #35 */[.06, 'pose1', 1.05],
-
-      /* #36 */[.02, 'pose2', .24],
-      /* #37 */[.12, 'pose2', .58],
-      /* #38 */[.36, 'pose2', .68],
-      /* #39 */[.52, 'pose2', .46],
-      /* #40 */[.68, 'pose2', .18],
-      /* #41 */[.88, 'pose2', .16],
-      /* #42 */[1.01, 'pose2', .42],
-      /* #43 */[.96, 'pose2', .74],
-      /* #44 */[.82, 'pose2', 1.02],
-      ],
+      desktop: desktopRoute,
+      tablet: desktopRoute,
       phone: [
         [.759, 'top'],
         [.141, 'img', -.173],
@@ -394,8 +350,11 @@
     lead.style.translate = `0 ${f((lineEnd + photoTop) / 2 - (lr.y + lr.h / 2))}px`;
     // floating bits: each keeps the spot it has on the desktop canvas — same share of the width across, same distance
     // from the thing it sits beside (scaled to that thing's size here), and shrinks with it on smaller screens
+    const brandsH = document.querySelector('.brands h2');
+    const projH = document.querySelector('.projects h2');
     Object.assign(R, {
-      lead: rel(lead), photo: rel(document.getElementById('photoBox')), brandsH: rel(document.querySelector('.brands h2')),
+      lead: rel(lead), photo: rel(document.getElementById('photoBox')), ...(brandsH ? { brandsH: rel(brandsH) } : {}),
+      ...(projH ? { projH: rel(projH) } : {}),
       svcH: rel(document.querySelector('.services h2'))
     });
     {
@@ -437,7 +396,7 @@
     {
       const q = (sel, key) => [...document.querySelectorAll(sel)].map((e, i) => ({ ...rel(e), k: key + i }));
       const walls = [{ ...R.words, k: 'words' }, ...q('.hero .say', 'say'), ...q('.cue', 'cue'), ...cards.map((c, i) => ({ ...c, k: 'card' + i })),
-      ...q('.card .prop', 'prop'), { ...R.lead, k: 'lead' }, { ...R.brandsH, k: 'brandsH' }, { ...R.svcH, k: 'svcH' }, ...q('.services .hint', 'hint'),
+      ...q('.card .prop', 'prop'), { ...R.lead, k: 'lead' }, ...(R.brandsH ? [{ ...R.brandsH, k: 'brandsH' }] : []), ...(R.projH ? [{ ...R.projH, k: 'projH' }] : []), { ...R.svcH, k: 'svcH' }, ...q('.services .hint', 'hint'),
       ...(bp !== 'desktop' ? poses.map((p, i) => ({ ...p, k: 'pose' + i })) : [])];
       const ok = new Set(FLOK[fbp] || []), pad = 6;
       bits.forEach(b => b.t = b.el.title);
@@ -499,10 +458,29 @@
       winds.push([at, el, y0, y1]);
       blowLater(el, at, true);
     }
-    // length ↔ height lookup so the tip can follow the scroll
+    // length ↔ height lookup so the ribbon stays evenly paced across every beat without stalling or rushing
     samples = []; const n = Math.ceil(rib.len / 12);
     for (let i = 0; i <= n; i++) { const L = rib.len * i / n; samples.push([L, rib.paths[1].getPointAtLength(L).y]); }
     heroEnd = (samples.find(s => s[1] > hb.y + hb.h) || samples.at(-1))[0];
+    {
+      const beatBoxes = [...pathSec.querySelectorAll('.beat')].map(el => rel(el));
+      const vh = innerHeight;
+      let idx = samples.findIndex(s => s[0] >= heroEnd);
+      if (idx < 0) idx = 0;
+      milestones = [[0, heroEnd]];
+      beatBoxes.forEach((b, bi) => {
+        const scrollTarget = Math.max(0, Math.round(sb.top + scrollY + b.y - Math.max(0, (vh - b.h) / 2)));
+        let len;
+        if (bi === beatBoxes.length - 1) {
+          len = rib.len;
+        } else {
+          const stopY = b.y + b.h * .98;
+          while (idx < samples.length - 1 && samples[idx][1] <= stopY) idx++;
+          len = samples[idx][0];
+        }
+        milestones.push([scrollTarget, len]);
+      });
+    }
     // each floating bit along the line remembers how far the line has to draw before it reaches the bit (the
     // nearest point of the line to it); the bit pops the moment the drawing gets there. Bits further down the page,
     // past the end of the line, keep popping as you scroll to them.
@@ -511,7 +489,7 @@
       for (let i = 0; i <= n; i++) { const L = rib.len * i / n, q = pe.getPointAtLength(L); xy.push([L, q.x, q.y]); }
       const lineBottom = xy.at(-1)[2] + BW / 2;
       bits.forEach(b => {
-        if (b.y - b.h / 2 > lineBottom) { delete b.el.dataset.touch; return; }
+        if (b.y - b.h / 2 > lineBottom || b.y < hb.y + hb.h) { delete b.el.dataset.touch; return; }
         // distance from the line's centre to the bit's box, all the way along; the yellow is BW/2 thick either side,
         // so the bit is touched at the first point where that distance drops under BW/2. Bits just off the line pop
         // as the yellow comes level with them.
@@ -522,32 +500,53 @@
       });
     }
     story.classList.remove('measuring');
+    lastSizeSig = `${innerWidth}x${innerHeight}|${hero.offsetHeight}|${story.offsetHeight}`;
     rib.draw(cur ? cur / rib.len : 0);
   }
   function targetLen() {
     if (!rib) return 0;
     if (reduce) return rib.len;
     if (!introDone) return 0;
-    const tip = scrollY - (story.getBoundingClientRect().top + scrollY) + innerHeight * .65;
-    let L = heroEnd;
-    for (const [l, y] of samples) {
-      if (l < heroEnd) continue;
-      if (y <= tip) L = Math.max(L, l);
+    const y = scrollY;
+    if (y <= milestones[0][0]) return milestones[0][1];
+    for (let i = 1; i < milestones.length; i++) {
+      const [y0, l0] = milestones[i - 1], [y1, l1] = milestones[i];
+      if (y <= y1) {
+        const p = y1 > y0 ? clamp((y - y0) / (y1 - y0)) : 1;
+        return l0 + (l1 - l0) * p;
+      }
     }
-    return L;
+    return rib.len;
   }
-  let onDraw = null;   // set further down: pops the floating bits the line has reached
-  (function tick() {
-    if (rib) {
-      const t = targetLen();
-      if (Math.abs(t - cur) > .5) {
-        cur += (t - cur) * (cur < heroEnd ? .06 : (isSnapping ? .38 : .18));
+  let onDraw = null, lastTick = 0;   // set further down: pops the floating bits the line has reached
+  (function tick(now) {
+    const rawDt = lastTick ? (now - lastTick) / 1000 : 1 / 60;
+    const dt = Math.min(.033, Math.max(0, rawDt));
+    lastTick = now;
+    if (rib && introDone) {
+      if (reduce) {
+        if (cur !== rib.len) { cur = rib.len; rib.draw(1); }
+      } else if (!heroAnimDone && scrollY <= 5) {
+        heroProgress = clamp(heroProgress + dt / .85);
+        const heroEase = 1 - Math.pow(1 - heroProgress, 3);
+        cur = heroEnd * heroEase;
         rib.draw(cur / rib.len);
+        if (heroProgress >= 1) { heroAnimDone = true; startPuppets(); }
+      } else {
+        if (!heroAnimDone) { heroAnimDone = true; startPuppets(); }
+        const t = targetLen();
+        if (Math.abs(t - cur) > .5) {
+          cur += (t - cur) * (1 - Math.pow(1 - .16, dt * 60));
+          rib.draw(cur / rib.len);
+        } else if (cur !== t) {
+          cur = t;
+          rib.draw(cur / rib.len);
+        }
       }
       if (onDraw) onDraw(cur);
     }
     requestAnimationFrame(tick);
-  })();
+  })(performance.now());
 
   /* ---- 3 · one simple ring round me: front half over my cut-out, back half under it ---- */
   const back = document.getElementById('loopBack'), front = document.getElementById('loopFront');
@@ -620,13 +619,25 @@ void main(){
     puppets.push(P);
   }
   if (!reduce) {
-    document.querySelectorAll('.fig[data-puppet]').forEach(fig => {
-      const img = fig.querySelector('img');
-      const go = () => { try { makePuppet(fig); } catch (e) { } };
-      img.complete && img.naturalWidth ? go() : img.addEventListener('load', go, { once: true });
-    });
-    (function loop(now) { const t = now / 1000; puppets.forEach(p => p.visible && p.draw(t)); requestAnimationFrame(loop); })(0);
-    addEventListener('resize', () => puppets.forEach(p => { p.size(); p.draw(performance.now() / 1000); }));
+    let puppetsStarted = false;
+    window.__startPuppets = () => {
+      if (puppetsStarted) return;
+      puppetsStarted = true;
+      const puppetObs = new IntersectionObserver(es => {
+        es.forEach(e => {
+          if (!e.isIntersecting) return;
+          const fig = e.target;
+          puppetObs.unobserve(fig);
+          const img = fig.querySelector('img');
+          const go = () => { try { makePuppet(fig); } catch (err) { } };
+          img.complete && img.naturalWidth ? go() : img.addEventListener('load', go, { once: true });
+        });
+      }, { rootMargin: '500px' });
+      document.querySelectorAll('.fig[data-puppet]').forEach(fig => puppetObs.observe(fig));
+      (function loop(now) { const t = now / 1000; puppets.forEach(p => p.visible && p.draw(t)); requestAnimationFrame(loop); })(0);
+      addEventListener('resize', () => puppets.forEach(p => { p.size(); p.draw(performance.now() / 1000); }));
+    };
+    setTimeout(startPuppets, 2500);
   }
 
   /* ---- the ring only starts once you've actually reached the photo (it's centred on screen);
@@ -651,50 +662,203 @@ void main(){
   new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { lead.classList.add('in'); setTimeout(() => lead.classList.add('wave'), 1400); } }),
     { threshold: .8 }).observe(lead);
 
-  /* ---- 4 · brands: [name, logo, logo height in px] — every logo recoloured to the ink brown ---- */
-  const brands = [['Google', 'assets/br-google.webp', 37], ['Razorpay', 'assets/br-razorpay.webp', 31], ['Flipkart', 'assets/br-flipkart.webp', 35], ['Fastrack', 'assets/br-fastrack.webp', 46], ['Zerodha', 'assets/br-zerodha.webp', 24], ['Def Jam Recordings', 'assets/br-defjam.webp', 46], ['Masters’ Union', 'assets/br-mastersunion.webp', 34], ['HackerRank', 'assets/br-hackerrank.webp', 23], ['Puravankara', 'assets/br-puravankara.webp', 27], ['Aptos', 'assets/br-aptos.webp', 33], ['Bhindi', 'assets/br-bhindi.webp', 35], ['Anandi School', 'assets/br-anandi.webp', 41], ['your brand?']];
-  const rows = document.getElementById('rows');
-  // each row carries its own half of the brands, so the two rows never show the same logo; they slide opposite ways
-  const byName = Object.fromEntries(brands.map(b => [b[0], b]));
-  const ROWS = [['Razorpay', 'Flipkart', 'Zerodha', 'Masters’ Union', 'Puravankara', 'Bhindi'], ['Google', 'Fastrack', 'Def Jam Recordings', 'HackerRank', 'Aptos', 'Anandi School', 'your brand?']];
-  const rowEls = ROWS.map((names, i) => {
-    const row = document.createElement('div'); row.className = 'row' + (i ? ' rev' : '');
-    const list = names.map(n => byName[n]).filter(Boolean);
-    for (let k = 0; k < 6; k++) list.forEach((b, n) => {      // six copies; the slide moves three, so wide screens stay filled
-      const c = document.createElement('div'), [name, src, h] = b;
-      if (!src) { c.className = 'chip blank'; c.textContent = name; }
-      else { c.className = 'chip logo'; const im = document.createElement('img'); im.src = src; im.alt = !k ? name : ''; im.style.setProperty('--h', h + 'px'); im.decoding = 'async'; c.appendChild(im); }
-      if (k) c.setAttribute('aria-hidden', 'true');
-      row.appendChild(c);
+  /* ---- 4 · selected works showcase + preview modal ---- */
+  const PROJECTS = [
+    {
+      id: 'portfolio',
+      badge: '01 · 3d + web',
+      vibe: 'live site',
+      title: 'dev portfolio',
+      img: 'assets/proj-portfolio.webp',
+      alt: '3D cream browser window wrapped in a royal-blue ribbon around a toy camera',
+      short: 'my personal dev site built with clean ui & real-world craft.',
+      detail: 'live at sujal1057.vercel.app—built as a b.tech cse student showcasing projects, clean frontend architecture, and interactive visuals.',
+      tags: ['portfolio', 'frontend', 'b.tech cse', 'vercel'],
+      url: 'https://sujal1057.vercel.app',
+      urlLabel: 'visit site ↗'
+    },
+    {
+      id: 'kanverse',
+      badge: '02 · product + web',
+      vibe: 'live platform',
+      title: 'kanverse',
+      img: 'assets/proj-kanverse.webp',
+      alt: '3D cream invitation card sliding out of an envelope with a royal-blue star wax seal',
+      short: 'custom editorial digital invitations & celebration sites.',
+      detail: 'live at kanverse.live—custom-designed digital invitation platforms for weddings, birthdays, proposals & milestones with tactile storytelling.',
+      tags: ['editorial ui', 'celebrations', 'storytelling', 'kanverse.live'],
+      url: 'https://kanverse.live',
+      urlLabel: 'visit kanverse.live ↗'
+    },
+    // {
+    //   id: 'garden',
+    //   badge: '03 · ai + react',
+    //   vibe: 'github',
+    //   title: 'flower garden',
+    //   img: 'assets/proj-garden.webp',
+    //   alt: '3D royal-blue and sky-blue clay flowers sprouting next to an open hand gesture',
+    //   short: 'interactive magical garden powered by mediapipe hand tracking.',
+    //   detail: 'an offline-first interactive garden powered by mediapipe ai hand tracking, react & python—use real-time hand gestures to bloom & interact with flowers.',
+    //   tags: ['mediapipe ai', 'hand tracking', 'react', 'python'],
+    //   url: 'https://github.com/Sujal1057/flower-garden',
+    //   urlLabel: 'view repo ↗'
+    // },
+    {
+      id: 'class',
+      badge: '03 · ui + product',
+      vibe: 'web app',
+      title: 'class management',
+      img: 'assets/proj-class.webp',
+      alt: '3D stacked white and royal-blue schedule cards with a calendar cube and check badge',
+      short: 'batches, attendance & schedules without spreadsheet chaos.',
+      detail: 'a calm, tactile dashboard designed for teachers and cohorts—turning daily attendance, fees, and timetables into two-tap flows.',
+      tags: ['product ui', 'design system', 'schedules', 'frontend']
+    },
+    {
+      id: 'login',
+      badge: '04 · java · epj',
+      vibe: 'coursework',
+      title: 'epj java login',
+      img: 'assets/proj-login.webp',
+      alt: '3D matte-white card with a royal-blue padlock, smiling clay key, and espresso toggle switch',
+      short: 'servlet & jsp authentication system built for my epj subject.',
+      detail: 'built for my enterprise programming with java (epj) subject—full login & validation flow using java servlets, jsp, jdbc & session handling (local build, not pushed to github yet).',
+      tags: ['java', 'jsp & servlets', 'jdbc', 'epj subject']
+    }
+    // ,{
+    //   id: 'next',
+    //   badge: '06 · open slot',
+    //   vibe: 'let’s collab',
+    //   title: 'your idea next?',
+    //   blank: true,
+    //   short: 'got a wild idea that needs design, 3d, or code? let’s ship it.'
+    // }
+  ];
+  const workGrid = document.getElementById('workGrid');
+  const workModal = document.getElementById('workModal');
+  if (workGrid) {
+    const rots = [-1.2, .9, -1.0, 1.1, -.8, 1.2];
+    PROJECTS.forEach((p, i) => {
+      if (p.blank) {
+        const a = document.createElement('a');
+        a.className = 'work-card blank';
+        a.href = 'mailto:sujalvaria2007@gmail.com?subject=Let%27s%20build%20something!';
+        a.style.setProperty('--i', i);
+        a.style.setProperty('--rot', rots[i % rots.length] + 'deg');
+        a.innerHTML = `<span class="work-tag">${p.badge}</span><span class="work-plus" aria-hidden="true">+</span><h3>${p.title}</h3><p>${p.short}</p>`;
+        workGrid.appendChild(a);
+        return;
+      }
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'work-card';
+      card.style.setProperty('--i', i);
+      card.style.setProperty('--rot', rots[i % rots.length] + 'deg');
+      card.innerHTML =
+        `<span class="work-tag">${p.badge}</span>` +
+        `<div class="work-thumb"><img src="${p.img}" alt="${p.alt}" width="800" height="500" loading="lazy" decoding="async"><span class="work-peek">${p.url ? 'peek & visit ↗' : 'peek ↗'}</span></div>` +
+        `<div class="work-meta"><h3>${p.title}</h3><span class="work-vibe">${p.vibe}</span></div>` +
+        `<p class="work-desc">${p.short}</p>`;
+      card.addEventListener('click', () => openProject(p, card));
+      workGrid.appendChild(card);
     });
-    rows.appendChild(row); return row;
-  });
-  // keep the drift at the same speed as before, however long each row's loop is
-  const fitRows = () => rowEls.forEach((row, i) => { row.style.animationDuration = (row.scrollWidth / 2 / (i ? 135 : 155)) + 's'; });
-  fitRows(); addEventListener('load', fitRows); addEventListener('resize', fitRows);
-  rows.querySelectorAll('img').forEach(im => im.complete || im.addEventListener('load', fitRows));
-  // hovering the logos eases both rows down to a quarter speed, and back up when the pointer leaves
-  {
-    let rate = 1, target = 1, raf = 0;
-    const step = () => {
-      rate += (target - rate) * .12;
-      if (Math.abs(target - rate) < .005) rate = target;
-      rowEls.forEach(r => r.getAnimations().forEach(a => a.playbackRate = rate));
-      raf = rate === target ? 0 : requestAnimationFrame(step);
-    };
-    const go = t => { target = t; if (!raf) raf = requestAnimationFrame(step); };
-    rows.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') go(.25); });
-    rows.addEventListener('pointerleave', () => go(1));
   }
+  let lastProjTrigger = null;
+  function openProject(p, trigger) {
+    if (!workModal || p.blank) return;
+    lastProjTrigger = trigger || document.activeElement;
+    document.getElementById('wmImg').src = p.img;
+    document.getElementById('wmImg').alt = p.alt;
+    document.getElementById('wmBadge').textContent = p.badge;
+    document.getElementById('wmTitle').textContent = p.title;
+    document.getElementById('wmVibe').textContent = p.vibe;
+    document.getElementById('wmDesc').textContent = p.detail;
+    document.getElementById('wmTags').innerHTML = p.tags.map(t => `<span>${t}</span>`).join('');
+    const live = document.getElementById('wmLive');
+    const cta = document.getElementById('wmCta');
+    if (live) {
+      if (p.url) {
+        live.href = p.url;
+        live.textContent = p.urlLabel || 'visit live ↗';
+        live.hidden = false;
+        if (cta) { cta.classList.remove('pill'); cta.classList.add('ghost'); }
+      } else {
+        live.hidden = true;
+        if (cta) { cta.classList.remove('ghost'); cta.classList.add('pill'); }
+      }
+    }
+    if (cta) cta.href = `mailto:sujalvaria2007@gmail.com?subject=${encodeURIComponent('About your ' + p.title + ' project')}`;
+    workModal.hidden = false;
+    workModal.querySelector('.wm-close')?.focus();
+  }
+  function closeProject() {
+    if (!workModal || workModal.hidden) return;
+    workModal.hidden = true;
+    lastProjTrigger?.focus?.();
+  }
+  if (workModal) {
+    workModal.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', closeProject));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !workModal.hidden) closeProject(); });
+  }
+  const contactModal = document.getElementById('contactModal');
+  if (contactModal) {
+    const cmGmail = document.getElementById('cmGmail');
+    const cmMailto = document.getElementById('cmMailto');
+    const cmCopy = document.getElementById('cmCopy');
+    let lastCmTrigger = null, copyTimer = 0;
+    const openContact = (subject, trigger) => {
+      lastCmTrigger = trigger || document.activeElement;
+      const su = subject || "I wanna work with you!";
+      if (cmGmail) cmGmail.href = `https://mail.google.com/mail/?view=cm&to=sujalvaria2007@gmail.com&su=${encodeURIComponent(su)}`;
+      if (cmMailto) cmMailto.href = `mailto:sujalvaria2007@gmail.com?subject=${encodeURIComponent(su)}`;
+      if (cmCopy) { cmCopy.textContent = 'copy'; cmCopy.classList.remove('ok'); }
+      if (workModal && !workModal.hidden) workModal.hidden = true;
+      contactModal.hidden = false;
+      contactModal.querySelector('.wm-close')?.focus();
+    };
+    const closeContact = () => {
+      if (contactModal.hidden) return;
+      contactModal.hidden = true;
+      lastCmTrigger?.focus?.();
+    };
+    contactModal.querySelectorAll('[data-cm-close]').forEach(el => el.addEventListener('click', closeContact));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !contactModal.hidden) closeContact(); });
+    if (cmCopy) {
+      cmCopy.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText('sujalvaria2007@gmail.com'); } catch (_) { }
+        cmCopy.textContent = 'copied ✓';
+        cmCopy.classList.add('ok');
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => { cmCopy.textContent = 'copy'; cmCopy.classList.remove('ok'); }, 1800);
+      });
+    }
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href^="mailto:"]');
+      if (!a || contactModal.contains(a)) return;
+      e.preventDefault();
+      let su = "I wanna work with you!";
+      try { su = new URL(a.href).searchParams.get('subject') || su; } catch (_) { }
+      openContact(su, a);
+    });
+  }
+  document.querySelectorAll('[data-proj]').forEach(link => {
+    link.addEventListener('click', e => {
+      const p = PROJECTS.find(x => x.id === link.dataset.proj);
+      if (!p) return;
+      e.preventDefault();
+      document.getElementById('projects')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      openProject(p, link);
+    });
+  });
 
   /* ---- 5 · services: one playing card per service (rename / reorder here) ---- */
-  const services = ['ai ad films', 'brand films', 'motion graphics', 'animation', 'video editing'];
+  const services = ['websites & apps', 'ui / ux design', '3d & motion', 'creative coding', 'video editing'];
   const ranks = ['A', '2', '3', '4', '5', '6'], hand = document.getElementById('hand'), canHover = matchMedia('(hover: hover)');
   services.forEach((name, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'svc';
     b.style.setProperty('--o', (i - (services.length - 1) / 2).toFixed(2)); b.style.setProperty('--n', i); b.style.setProperty('--t', [-3, 2.5, 2, -2.5, -2, 3][i % 6]);
     b.setAttribute('aria-label', name);
-    b.innerHTML = `<span class="svc-in"><span class="side back"><img src="assets/logo.png" alt=""></span>` +
+    b.innerHTML = `<span class="svc-in"><span class="side back"><img src="assets/logo.png" alt="" width="256" height="256" loading="lazy" decoding="async"></span>` +
       `<span class="side face" aria-hidden="true"><span class="idx tl">${ranks[i] || i + 1}<i></i></span><span class="name">${name}</span><span class="idx br">${ranks[i] || i + 1}<i></i></span></span></span>`;
     // touch: tap a card to open it, tap it again to close it; opening one closes any other
     b.addEventListener('click', () => {
@@ -744,6 +908,7 @@ void main(){
   const beats = [...document.querySelectorAll('.beat')].map(el => ({ el, card: el.querySelector('.card'), frame: el.querySelector('.frame'), done: false }));
   function popCheck() {
     const line = innerHeight * .75, wide = !(innerWidth < 761 && innerWidth / innerHeight <= 1.1);
+    if (workGrid && !workGrid.classList.contains('dealt') && workGrid.getBoundingClientRect().top <= line + 80) workGrid.classList.add('dealt');
     if (!hand.classList.contains('dealt') && hand.getBoundingClientRect().top <= line) hand.classList.add('dealt');
     beats.forEach(b => {
       if (b.done) return;
@@ -760,16 +925,23 @@ void main(){
     if (!floatsReady) return;
     const line = innerHeight * .9, wide = !(innerWidth < 761 && innerWidth / innerHeight <= 1.1);
     const zones = beats.map(b => { const r = b.el.getBoundingClientRect(); return [r.top, r.bottom, (wide ? b.card : b.frame).getBoundingClientRect().top]; });
+    let heroDelay = 0.10;
     floats.forEach(f => {
       if (f.done || f.el.dataset.touch) return;   // bits on the line wait for the line itself
       const r = f.el.getBoundingClientRect(), cy = (r.top + r.bottom) / 2;
       let top = r.top; zones.forEach(([t, bt, trig]) => { if (cy >= t && cy <= bt) top = Math.min(top, trig); });
-      if (top <= line) popFloat(f);
+      if (top <= line) {
+        if (scrollY <= 5 && top < innerHeight) {
+          popFloat(f, heroDelay);
+          heroDelay = Math.min(0.40, heroDelay + 0.08);
+        } else {
+          popFloat(f);
+        }
+      }
     });
   }
-  function popFloat(f) { f.done = true; f.el.style.setProperty('--pd', (Math.random() * .12).toFixed(2) + 's'); f.el.classList.add('in'); }
+  function popFloat(f, d) { f.done = true; f.el.style.setProperty('--pd', (d !== undefined ? d : Math.random() * .10).toFixed(2) + 's'); f.el.classList.add('in'); }
   onDraw = drawn => { if (!floatsReady) return; floats.forEach(f => { if (!f.done && f.el.dataset.touch && drawn >= +f.el.dataset.touch) popFloat(f); }); };
-  if (!reduce) setTimeout(() => { floatsReady = true; floatCheck(); }, 1450);
   // a nudge: with a mouse or trackpad, a bit drifts a little away from the cursor as it comes near (and tilts a touch),
   // then springs back. Clicks still pass straight through; on touch screens nothing happens.
   if (!reduce) {
@@ -835,8 +1007,8 @@ void main(){
 
   /* ---- Smooth Section Snapping (Hero + 3 Poses) ---- */
   let lastSnapTime = 0;
-  const SNAP_COOLDOWN = 500;
-  let snapRafId = 0;
+  const SNAP_COOLDOWN = 120;
+  let snapRafId = 0, wheelAcc = 0, wheelTimer = 0;
 
   function getSectionTargets() {
     const heroEl = document.getElementById('hero');
@@ -857,7 +1029,7 @@ void main(){
     return targets;
   }
 
-  function smoothScrollTo(targetY, duration = 480) {
+  function smoothScrollTo(targetY, duration) {
     cancelAnimationFrame(snapRafId);
     const startY = window.scrollY;
     const diff = targetY - startY;
@@ -866,13 +1038,14 @@ void main(){
       lastSnapTime = Date.now();
       return;
     }
+    const dur = duration ?? Math.max(180, Math.min(450, Math.round(Math.abs(diff) * .55)));
     isSnapping = true;
-    lastSnapTime = Date.now();
+    wheelAcc = 0;
     const startTime = performance.now();
 
     function step(now) {
       const elapsed = now - startTime;
-      const progress = Math.min(1, elapsed / duration);
+      const progress = Math.min(1, elapsed / dur);
       // Clean easeOutCubic: prompt reaction, smooth deceleration, solid landing (no bounce)
       const ease = 1 - Math.pow(1 - progress, 3);
 
@@ -884,11 +1057,6 @@ void main(){
         window.scrollTo(0, targetY);
         isSnapping = false;
         lastSnapTime = Date.now();
-        if (rib) {
-          cur = targetLen();
-          rib.draw(cur / rib.len);
-          if (onDraw) onDraw(cur);
-        }
       }
     }
     snapRafId = requestAnimationFrame(step);
@@ -915,13 +1083,12 @@ void main(){
       }
     } else if (dir < 0) {
       // Scrolling UP
-      // If we are far below section 4 in normal scroll zone, let normal scroll continue
-      if (y > lastTarget + 160) {
+      // Let native upward scroll carry cleanly until just below Pose 2
+      if (y > lastTarget + 60) {
         return false;
       }
-      // If we are just below section 4 (within 160px) and scrolling up, snap to section 4!
       if (y > lastTarget + 15) {
-        smoothScrollTo(lastTarget);
+        smoothScrollTo(lastTarget, 180);
         return true;
       }
       // Otherwise snap to previous section
@@ -947,13 +1114,19 @@ void main(){
     const y = window.scrollY;
     const lastTarget = targets[targets.length - 1];
 
-    // Inside snap zone: block native micro-scroll to completely prevent rubber-band bounce
-    const inSnapZone = (y < lastTarget - 10) || (y <= lastTarget + 120 && e.deltaY < 0);
+    // Inside snap zone: block native micro-scroll to prevent rubber-band bounce without freezing upward re-entry
+    const inSnapZone = (y < lastTarget - 10) || (y <= lastTarget + 60 && e.deltaY < 0);
     if (inSnapZone) {
       e.preventDefault();
       if (Date.now() - lastSnapTime < SNAP_COOLDOWN) return;
-      if (Math.abs(e.deltaY) < 10) return;
-      triggerSectionJump(e.deltaY > 0 ? 1 : -1);
+      if ((wheelAcc > 0 && e.deltaY < 0) || (wheelAcc < 0 && e.deltaY > 0)) wheelAcc = 0;
+      wheelAcc += e.deltaY;
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(() => { wheelAcc = 0; }, 180);
+      if (Math.abs(wheelAcc) < 12) return;
+      const dir = wheelAcc > 0 ? 1 : -1;
+      wheelAcc = 0;
+      triggerSectionJump(dir);
     }
   }, { passive: false });
 
@@ -1008,8 +1181,12 @@ void main(){
   window.addEventListener('resize', () => {
     isSnapping = false;
   });
+  const rebuildIfChanged = () => {
+    const sig = `${innerWidth}x${innerHeight}|${hero.offsetHeight}|${story.offsetHeight}`;
+    if (sig !== lastSizeSig) { sizeFoot(); buildRibbon(); }
+  };
   setUI(); let rz; addEventListener('resize', () => { setUI(); clearTimeout(rz); rz = setTimeout(() => { sizeFoot(); buildRibbon(); }, 150); });
-  addEventListener('load', () => { sizeFoot(); buildRibbon(); });
-  document.querySelectorAll('img').forEach(im => im.complete || im.addEventListener('load', () => { clearTimeout(rz); rz = setTimeout(buildRibbon, 100); }));
+  addEventListener('load', () => { clearTimeout(rz); rebuildIfChanged(); });
+  document.fonts?.ready?.then(() => { clearTimeout(rz); rz = setTimeout(rebuildIfChanged, 50); });
   sizeFoot(); buildRibbon(); onScroll();
 })();
